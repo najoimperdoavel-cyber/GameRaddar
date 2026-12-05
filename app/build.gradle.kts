@@ -57,6 +57,7 @@ dependencies {
 
     implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.google.firebase:firebase-firestore")
+    implementation("io.coil-kt:coil-compose:2.7.0")
 
     val nav_version = "2.10.2"
     implementation("androidx.navigation:navigation-compose:$nav_version")

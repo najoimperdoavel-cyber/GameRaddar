@@ -3,30 +3,30 @@
   "noticias": [
     {
       "id": 1,
-      "titulo": "Novo jogo anunciado para PC",
-      "descricao": "Um novo título foi anunciado e promete novidades para os jogadores.",
-      "categoria": "Anúncios",
+      "titulo": "Cyberpunk 2077 continua a receber novidades",
+      "descricao": "O universo de Night City continua a conquistar jogadores com novas experiências e conteúdos.",
+      "categoria": "Atualizações",
       "data": "2026-12-05",
-      "imagem": "",
-      "url": ""
+      "imagem": "https://cdn.cloudflare.steamstatic.com/steam/apps/1091500/header.jpg",
+      "url": "https://store.steampowered.com/app/1091500/Cyberpunk_2077/"
     },
     {
       "id": 2,
-      "titulo": "Atualização importante disponível",
-      "descricao": "Uma nova atualização introduz melhorias e correções.",
-      "categoria": "Atualizações",
+      "titulo": "Elden Ring continua a destacar-se",
+      "descricao": "O RPG de ação da FromSoftware continua a atrair jogadores para o seu mundo de fantasia.",
+      "categoria": "Indústria",
       "data": "2026-12-04",
-      "imagem": "",
-      "url": ""
+      "imagem": "https://cdn.cloudflare.steamstatic.com/steam/apps/1245620/header.jpg",
+      "url": "https://store.steampowered.com/app/1245620/ELDEN_RING/"
     },
     {
       "id": 3,
-      "titulo": "Novidades no mundo dos videojogos",
-      "descricao": "Fica a conhecer as últimas novidades da indústria.",
-      "categoria": "Indústria",
+      "titulo": "Baldur's Gate 3 continua a conquistar jogadores",
+      "descricao": "O RPG da Larian Studios oferece uma experiência narrativa repleta de escolhas e consequências.",
+      "categoria": "Anúncios",
       "data": "2026-12-03",
-      "imagem": "",
-      "url": ""
+      "imagem": "https://cdn.cloudflare.steamstatic.com/steam/apps/1086940/header.jpg",
+      "url": "https://store.steampowered.com/app/1086940/Baldurs_Gate_3/"
     }
   ]
 }

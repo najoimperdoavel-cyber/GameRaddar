@@ -1,17 +1,6 @@
+
 package com.example.gameradar
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -20,10 +9,15 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 
 @Composable
 fun Ecra01() {
+
     var noticias by remember {
         mutableStateOf<List<Noticia>?>(null)
     }
@@ -32,7 +26,6 @@ fun Ecra01() {
         mutableStateOf<String?>(null)
     }
 
-    // Executar o pedido ao GitHub quando o ecrã é aberto
     LaunchedEffect(Unit) {
         try {
             noticias = NoticiasApi.obterNoticias()
@@ -83,6 +76,22 @@ fun Ecra01() {
                             Column(
                                 modifier = Modifier.padding(16.dp)
                             ) {
+
+                                if (noticia.imagem.isNotBlank()) {
+                                    AsyncImage(
+                                        model = noticia.imagem,
+                                        contentDescription = noticia.titulo,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(180.dp),
+                                        contentScale = ContentScale.Crop
+                                    )
+
+                                    Spacer(
+                                        modifier = Modifier.height(12.dp)
+                                    )
+                                }
+
                                 Text(
                                     text = noticia.titulo,
                                     style = MaterialTheme.typography.titleLarge
@@ -92,7 +101,9 @@ fun Ecra01() {
                                     modifier = Modifier.height(8.dp)
                                 )
 
-                                Text(text = noticia.descricao)
+                                Text(
+                                    text = noticia.descricao
+                                )
 
                                 Spacer(
                                     modifier = Modifier.height(8.dp)
@@ -114,65 +125,47 @@ fun Ecra01() {
 @Composable
 fun Ecra02() {
     Column(
-        modifier = Modifier.fillMaxSize().wrapContentSize(Alignment.Center),
-        horizontalAlignment = Alignment.CenterHorizontally
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
         Text(
             text = "Biblioteca de Jogos",
-            fontWeight = FontWeight.Bold,
-            color = Color.Gray,
-            textAlign = TextAlign.Center,
-            fontSize = 22.sp
+            style = MaterialTheme.typography.headlineMedium
         )
 
-        Text(
-            text = "Consulta informações sobre os teus jogos favoritos.",
-            textAlign = TextAlign.Center,
-            fontSize = 14.sp
-        )
+        Text("Consulta informações sobre os teus jogos favoritos.")
     }
 }
 
 @Composable
 fun Ecra03() {
     Column(
-        modifier = Modifier.fillMaxSize().wrapContentSize(Alignment.Center),
-        horizontalAlignment = Alignment.CenterHorizontally
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
         Text(
             text = "Promoções Steam",
-            fontWeight = FontWeight.Bold,
-            color = Color.Gray,
-            textAlign = TextAlign.Center,
-            fontSize = 22.sp
+            style = MaterialTheme.typography.headlineMedium
         )
 
-        Text(
-            text = "Encontra jogos com descontos e ofertas especiais.",
-            textAlign = TextAlign.Center,
-            fontSize = 14.sp
-        )
+        Text("Encontra jogos com descontos e ofertas especiais.")
     }
 }
 
 @Composable
 fun Ecra04() {
     Column(
-        modifier = Modifier.fillMaxSize().wrapContentSize(Alignment.Center),
-        horizontalAlignment = Alignment.CenterHorizontally
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
         Text(
             text = "Definições",
-            fontWeight = FontWeight.Bold,
-            color = Color.Gray,
-            textAlign = TextAlign.Center,
-            fontSize = 22.sp
+            style = MaterialTheme.typography.headlineMedium
         )
 
-        Text(
-            text = "Configura as preferências da aplicação GameRadar.",
-            textAlign = TextAlign.Center,
-            fontSize = 14.sp
-        )
+        Text("Configura as preferências da aplicação GameRadar.")
     }
 }
