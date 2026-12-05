@@ -1,0 +1,32 @@
+
+{
+  "noticias": [
+    {
+      "id": 1,
+      "titulo": "Novo jogo anunciado para PC",
+      "descricao": "Um novo título foi anunciado e promete novidades para os jogadores.",
+      "categoria": "Anúncios",
+      "data": "2026-12-05",
+      "imagem": "",
+      "url": ""
+    },
+    {
+      "id": 2,
+      "titulo": "Atualização importante disponível",
+      "descricao": "Uma nova atualização introduz melhorias e correções.",
+      "categoria": "Atualizações",
+      "data": "2026-12-04",
+      "imagem": "",
+      "url": ""
+    },
+    {
+      "id": 3,
+      "titulo": "Novidades no mundo dos videojogos",
+      "descricao": "Fica a conhecer as últimas novidades da indústria.",
+      "categoria": "Indústria",
+      "data": "2026-12-03",
+      "imagem": "",
+      "url": ""
+    }
+  ]
+}
