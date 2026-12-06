@@ -1,3 +1,4 @@
+
 package com.example.gameradar
 
 data class Noticia(
@@ -7,5 +8,6 @@ data class Noticia(
     val categoria: String,
     val data: String,
     val imagem: String,
-    val url: String
+    val url: String,
+    val jogo: String
 )

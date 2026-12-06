@@ -5,8 +5,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.net.HttpURLConnection
 import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -14,41 +17,110 @@ import java.util.Locale
 
 object NoticiasApi {
 
-    private val JOGOS = listOf(
-        1091500, // Cyberpunk 2077
-        1245620, // Elden Ring
-        1086940  // Baldur's Gate 3
+    private data class Jogo(
+        val appId: Int,
+        val nome: String,
+        val imagem: String
+    )
+
+    private data class NoticiaComData(
+        val noticia: Noticia,
+        val timestamp: Long
     )
 
     suspend fun obterNoticias(): List<Noticia> =
         withContext(Dispatchers.IO) {
 
-            coroutineScope {
-                JOGOS.map { appId ->
+            val jogos = obterJogosDaSteam()
+
+            val limitePedidos = Semaphore(5)
+
+            val resultados = coroutineScope {
+
+                jogos.shuffled().map { jogo ->
+
                     async {
-                        try {
-                            obterNoticiasDoJogo(appId)
-                        } catch (e: Exception) {
-                            emptyList()
+                        limitePedidos.withPermit {
+                            try {
+                                obterNoticiasDoJogo(jogo)
+                            } catch (e: Exception) {
+                                emptyList()
+                            }
                         }
                     }
-                }.awaitAll()
-                    .flatten()
-                    .sortedByDescending { it.data }
+                }.awaitAll().flatten()
+            }
+
+            resultados
+                .distinctBy { it.noticia.id }
+                .shuffled()
+                .take(30)
+                .map { it.noticia }
+        }
+
+    private fun obterJogosDaSteam(): List<Jogo> {
+
+        val endereco =
+            "https://store.steampowered.com/api/" +
+                    "featuredcategories/?cc=pt&l=portuguese"
+
+        val json = obterJson(endereco)
+
+        val categorias = listOf(
+            "specials",
+            "top_sellers",
+            "new_releases",
+            "coming_soon"
+        )
+
+        val jogos = mutableMapOf<Int, Jogo>()
+
+        for (categoria in categorias) {
+
+            val itens = json
+                .optJSONObject(categoria)
+                ?.optJSONArray("items")
+                ?: continue
+
+            for (i in 0 until itens.length()) {
+
+                val item = itens.getJSONObject(i)
+
+                val appId = item.optInt("id")
+                val nome = item.optString("name", "")
+
+                if (appId <= 0 || nome.isBlank()) continue
+
+                val imagem = item.optString(
+                    "header_image",
+                    ""
+                ).ifBlank {
+                    "https://cdn.cloudflare.steamstatic.com/" +
+                            "steam/apps/$appId/header.jpg"
+                }
+
+                jogos[appId] = Jogo(
+                    appId = appId,
+                    nome = nome,
+                    imagem = imagem
+                )
             }
         }
 
+        return jogos.values.toList()
+    }
+
     private fun obterNoticiasDoJogo(
-        appId: Int
-    ): List<Noticia> {
+        jogo: Jogo
+    ): List<NoticiaComData> {
 
         val endereco =
             "https://api.steampowered.com/ISteamNews/" +
-                    "GetNewsForApp/v2/?appid=$appId&count=10&maxlength=300&feeds=steam_community_announcements"
+                    "GetNewsForApp/v2/?appid=${jogo.appId}" +
+                    "&count=10&maxlength=300"
 
-        val resposta = URL(endereco).readText()
+        val json = obterJson(endereco)
 
-        val json = JSONObject(resposta)
         val noticiasJson = json
             .getJSONObject("appnews")
             .getJSONArray("newsitems")
@@ -58,7 +130,7 @@ object NoticiasApi {
             Locale("pt", "PT")
         )
 
-        val lista = mutableListOf<Noticia>()
+        val lista = mutableListOf<NoticiaComData>()
 
         for (i in 0 until noticiasJson.length()) {
 
@@ -71,23 +143,53 @@ object NoticiasApi {
 
             if (titulo.isBlank()) continue
 
-            val data = formato.format(Date(timestamp * 1000))
+            val data = formato.format(
+                Date(timestamp * 1000)
+            )
+
+            val noticia = Noticia(
+                id = "${jogo.appId}_${item.optString("gid")}".hashCode(),
+                titulo = titulo,
+                descricao = descricao
+                    .replace(Regex("<[^>]*>"), "")
+                    .take(300),
+                categoria = "Steam",
+                data = data,
+                imagem = jogo.imagem,
+                url = url,
+                jogo = jogo.nome
+            )
 
             lista.add(
-                Noticia(
-                    id = item.optString("gid").hashCode(),
-                    titulo = titulo,
-                    descricao = descricao
-                        .replace(Regex("<[^>]*>"), "")
-                        .take(300),
-                    categoria = "Steam",
-                    data = data,
-                    imagem = "",
-                    url = url
+                NoticiaComData(
+                    noticia = noticia,
+                    timestamp = timestamp
                 )
             )
         }
 
         return lista
+    }
+
+    private fun obterJson(endereco: String): JSONObject {
+
+        val conexao = URL(endereco)
+            .openConnection() as HttpURLConnection
+
+        conexao.connectTimeout = 15000
+        conexao.readTimeout = 15000
+        conexao.requestMethod = "GET"
+
+        try {
+
+            val resposta = conexao.inputStream
+                .bufferedReader()
+                .use { it.readText() }
+
+            return JSONObject(resposta)
+
+        } finally {
+            conexao.disconnect()
+        }
     }
 }

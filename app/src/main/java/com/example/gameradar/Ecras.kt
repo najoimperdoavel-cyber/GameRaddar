@@ -28,18 +28,9 @@ private val TextoSecundario = Color(0xFFAAAAAA)
 
 @Composable
 fun Ecra01() {
-
-    var noticias by remember {
-        mutableStateOf<List<Noticia>?>(null)
-    }
-
-    var erro by remember {
-        mutableStateOf<String?>(null)
-    }
-
-    var categoriaSelecionada by remember {
-        mutableStateOf("Todas")
-    }
+    var noticias by remember { mutableStateOf<List<Noticia>?>(null) }
+    var erro by remember { mutableStateOf<String?>(null) }
+    var categoriaSelecionada by remember { mutableStateOf("Todas") }
 
     LaunchedEffect(Unit) {
         try {
@@ -49,19 +40,11 @@ fun Ecra01() {
         }
     }
 
-    val categorias = listOf(
-        "Todas",
-        "Anúncios",
-        "Atualizações",
-        "Indústria"
-    )
+    val categorias = listOf("Todas", "Steam")
 
     val noticiasFiltradas = noticias?.filter {
         categoriaSelecionada == "Todas" ||
-                it.categoria.equals(
-                    categoriaSelecionada,
-                    ignoreCase = true
-                )
+                it.categoria.equals(categoriaSelecionada, ignoreCase = true)
     }
 
     Column(
@@ -70,8 +53,6 @@ fun Ecra01() {
             .background(PretoFundo)
             .padding(top = 20.dp)
     ) {
-
-        // Cabeçalho
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -79,14 +60,13 @@ fun Ecra01() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "GAME",
+                "GAME",
                 color = TextoBranco,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleLarge
             )
-
             Text(
-                text = "RADAR",
+                "RADAR",
                 color = VermelhoGameRadar,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleLarge
@@ -94,19 +74,16 @@ fun Ecra01() {
         }
 
         Text(
-            text = "GAMING NEWS & UPDATES",
+            "GAMING NEWS & UPDATES",
             color = TextoSecundario,
             style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.padding(
-                start = 20.dp,
-                top = 2.dp
-            )
+            modifier = Modifier.padding(start = 20.dp, top = 2.dp)
         )
 
         Spacer(modifier = Modifier.height(28.dp))
 
         Text(
-            text = "Notícias",
+            "Notícias",
             color = TextoBranco,
             fontWeight = FontWeight.Bold,
             style = MaterialTheme.typography.headlineMedium,
@@ -114,18 +91,14 @@ fun Ecra01() {
         )
 
         Text(
-            text = "As últimas novidades do mundo gaming.",
+            "As últimas novidades diretamente da Steam.",
             color = TextoSecundario,
             style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(
-                horizontal = 20.dp,
-                vertical = 6.dp
-            )
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
         )
 
         Spacer(modifier = Modifier.height(18.dp))
 
-        // Filtros de categorias
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -134,15 +107,12 @@ fun Ecra01() {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             categorias.forEach { categoria ->
-
                 FilterChip(
                     selected = categoriaSelecionada == categoria,
-                    onClick = {
-                        categoriaSelecionada = categoria
-                    },
+                    onClick = { categoriaSelecionada = categoria },
                     label = {
                         Text(
-                            text = categoria,
+                            categoria,
                             fontWeight = FontWeight.SemiBold
                         )
                     },
@@ -164,12 +134,10 @@ fun Ecra01() {
 
         Spacer(modifier = Modifier.height(18.dp))
 
-        // Conteúdo das notícias
         when {
-
             erro != null -> {
                 Text(
-                    text = "Erro ao carregar notícias: $erro",
+                    "Erro ao carregar notícias: $erro",
                     color = VermelhoGameRadar,
                     modifier = Modifier.padding(20.dp)
                 )
@@ -177,22 +145,20 @@ fun Ecra01() {
 
             noticias == null -> {
                 Box(
-                    modifier = Modifier.fillMaxSize(),
+                    Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(
-                        color = VermelhoGameRadar
-                    )
+                    CircularProgressIndicator(color = VermelhoGameRadar)
                 }
             }
 
             noticiasFiltradas.isNullOrEmpty() -> {
                 Box(
-                    modifier = Modifier.fillMaxSize(),
+                    Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Não existem notícias nesta categoria.",
+                        "Não existem notícias disponíveis.",
                         color = TextoSecundario
                     )
                 }
@@ -206,12 +172,10 @@ fun Ecra01() {
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
-
                     items(
                         items = noticiasFiltradas,
                         key = { it.id }
                     ) { noticia ->
-
                         CartaoNoticia(noticia)
                     }
                 }
@@ -222,7 +186,6 @@ fun Ecra01() {
 
 @Composable
 fun CartaoNoticia(noticia: Noticia) {
-
     val uriHandler = LocalUriHandler.current
 
     Card(
@@ -235,15 +198,11 @@ fun CartaoNoticia(noticia: Noticia) {
             defaultElevation = 4.dp
         )
     ) {
-
         Column {
-
-            // Imagem da notícia
             if (noticia.imagem.isNotBlank()) {
-
                 AsyncImage(
                     model = noticia.imagem,
-                    contentDescription = noticia.titulo,
+                    contentDescription = noticia.jogo,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(190.dp),
@@ -254,58 +213,60 @@ fun CartaoNoticia(noticia: Noticia) {
             Column(
                 modifier = Modifier.padding(16.dp)
             ) {
-
-                // Categoria
                 Text(
-                    text = noticia.categoria.uppercase(),
+                    noticia.jogo.uppercase(),
                     color = VermelhoGameRadar,
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.labelMedium
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
 
-                // Título
                 Text(
-                    text = noticia.titulo,
+                    noticia.categoria.uppercase(),
+                    color = TextoSecundario,
+                    style = MaterialTheme.typography.labelSmall
+                )
+
+                Spacer(Modifier.height(8.dp))
+
+                Text(
+                    noticia.titulo,
                     color = TextoBranco,
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleLarge
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(Modifier.height(8.dp))
 
-                // Descrição
                 Text(
-                    text = noticia.descricao,
+                    noticia.descricao,
                     color = TextoSecundario,
                     style = MaterialTheme.typography.bodyMedium
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(Modifier.height(16.dp))
 
                 HorizontalDivider(
                     color = Color(0xFF33333B)
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(Modifier.height(12.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-
                     Text(
-                        text = noticia.data,
+                        noticia.data,
                         color = TextoSecundario,
                         style = MaterialTheme.typography.labelSmall
                     )
 
                     if (noticia.url.isNotBlank()) {
-
                         Text(
-                            text = "LER NOTÍCIA →",
+                            "LER NOTÍCIA →",
                             color = VermelhoGameRadar,
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.labelMedium,
@@ -327,32 +288,29 @@ fun CartaoNoticia(noticia: Noticia) {
 @Composable
 fun Ecra02() {
     EcraPlaceholder(
-        titulo = "Biblioteca de Jogos",
-        descricao = "Consulta informações sobre os teus jogos favoritos."
+        "Biblioteca de Jogos",
+        "Consulta informações sobre os teus jogos favoritos."
     )
 }
 
 @Composable
 fun Ecra03() {
     EcraPlaceholder(
-        titulo = "Promoções Steam",
-        descricao = "Encontra jogos com descontos e ofertas especiais."
+        "Promoções Steam",
+        "Encontra jogos com descontos e ofertas especiais."
     )
 }
 
 @Composable
 fun Ecra04() {
     EcraPlaceholder(
-        titulo = "Definições",
-        descricao = "Configura as preferências da aplicação GameRadar."
+        "Definições",
+        "Configura as preferências da aplicação GameRadar."
     )
 }
 
 @Composable
-fun EcraPlaceholder(
-    titulo: String,
-    descricao: String
-) {
+fun EcraPlaceholder(titulo: String, descricao: String) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -361,34 +319,33 @@ fun EcraPlaceholder(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-
         Text(
-            text = "GAME",
+            "GAME",
             color = TextoBranco,
             fontWeight = FontWeight.Bold,
             style = MaterialTheme.typography.headlineLarge
         )
 
         Text(
-            text = "RADAR",
+            "RADAR",
             color = VermelhoGameRadar,
             fontWeight = FontWeight.Bold,
             style = MaterialTheme.typography.headlineLarge
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(Modifier.height(24.dp))
 
         Text(
-            text = titulo,
+            titulo,
             color = TextoBranco,
             fontWeight = FontWeight.Bold,
             style = MaterialTheme.typography.headlineMedium
         )
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(Modifier.height(10.dp))
 
         Text(
-            text = descricao,
+            descricao,
             color = TextoSecundario,
             style = MaterialTheme.typography.bodyLarge
         )
