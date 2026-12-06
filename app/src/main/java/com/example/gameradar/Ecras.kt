@@ -854,40 +854,263 @@ fun EcraDetalhesJogo(
 
 @Composable
 fun Ecra03() {
-    EcraPlaceholder(
-        "Promoções Steam",
-        "Encontra jogos com descontos e ofertas especiais."
-    )
-}
 
-@Composable
-fun Ecra04() {
-    EcraPlaceholder(
-        "Definições",
-        "Configura as preferências da aplicação GameRadar."
-    )
-}
+    var promocoes by remember { mutableStateOf<List<Promocao>>(emptyList()) }
+    var carregando by remember { mutableStateOf(true) }
+    var erro by remember { mutableStateOf<String?>(null) }
 
-@Composable
-fun EcraPlaceholder(titulo: String, descricao: String) {
+    LaunchedEffect(Unit) {
+        try {
+            promocoes = PromocoesApi.obterPromocoes()
+        } catch (e: Exception) {
+            erro = e.message ?: "Não foi possível carregar as promoções."
+        }
+
+        carregando = false
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(PretoFundo)
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .padding(top = 20.dp)
     ) {
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "GAME",
+                color = TextoBranco,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLarge
+            )
+
+            Text(
+                "RADAR",
+                color = VermelhoGameRadar,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLarge
+            )
+        }
+
         Text(
-            "GAME",
+            "STEAM DEALS",
+            color = TextoSecundario,
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(start = 20.dp, top = 2.dp)
+        )
+
+        Spacer(Modifier.height(28.dp))
+
+        Text(
+            "Promoções",
             color = TextoBranco,
             fontWeight = FontWeight.Bold,
-            style = MaterialTheme.typography.headlineLarge
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.padding(horizontal = 20.dp)
         )
 
         Text(
-            "RADAR",
-            color = VermelhoGameRadar,
+            "Descobre jogos com descontos na Steam.",
+            color = TextoSecundario,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(
+                horizontal = 20.dp,
+                vertical = 6.dp
+            )
+        )
+
+        Spacer(Modifier.height(20.dp))
+
+        when {
+
+            carregando -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(
+                        color = VermelhoGameRadar
+                    )
+                }
+            }
+
+            erro != null -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "Erro ao carregar promoções:\n$erro",
+                        color = VermelhoGameRadar
+                    )
+                }
+            }
+
+            promocoes.isEmpty() -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "Não existem promoções disponíveis neste momento.",
+                        color = TextoSecundario
+                    )
+                }
+            }
+
+            else -> {
+
+                Text(
+                    "${promocoes.size} promoções encontradas",
+                    color = TextoSecundario,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(
+                        horizontal = 20.dp,
+                        vertical = 4.dp
+                    )
+                )
+
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp)
+                ) {
+                    items(
+                        items = promocoes,
+                        key = { it.id }
+                    ) { promocao ->
+                        CartaoPromocao(promocao)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun CartaoPromocao(promocao: Promocao) {
+
+    val uriHandler = LocalUriHandler.current
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable {
+                uriHandler.openUri(
+                    "https://store.steampowered.com/app/${promocao.id}/"
+                )
+            },
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = PretoCartao
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 4.dp
+        )
+    ) {
+
+        Column {
+
+            Box {
+
+                AsyncImage(
+                    model = promocao.imagem,
+                    contentDescription = promocao.nome,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(175.dp),
+                    contentScale = ContentScale.Crop
+                )
+
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(10.dp),
+                    color = VermelhoGameRadar,
+                    shape = RoundedCornerShape(6.dp)
+                ) {
+                    Text(
+                        "-${promocao.desconto}%",
+                        color = TextoBranco,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(
+                            horizontal = 12.dp,
+                            vertical = 6.dp
+                        )
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier.padding(14.dp)
+            ) {
+
+                Text(
+                    promocao.nome,
+                    color = TextoBranco,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium
+                )
+
+                Spacer(Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+
+                    Text(
+                        promocao.precoOriginal,
+                        color = TextoSecundario,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+
+                    Spacer(Modifier.width(10.dp))
+
+                    Text(
+                        promocao.precoAtual,
+                        color = VermelhoGameRadar,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleLarge
+                    )
+
+                    Spacer(Modifier.weight(1f))
+
+                    Text(
+                        "VER NA STEAM →",
+                        color = VermelhoGameRadar,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun Ecra04() {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(PretoFundo)
+            .padding(24.dp)
+    ) {
+        Text(
+            "Definições",
+            color = TextoBranco,
             fontWeight = FontWeight.Bold,
             style = MaterialTheme.typography.headlineLarge
         )
@@ -895,18 +1118,86 @@ fun EcraPlaceholder(titulo: String, descricao: String) {
         Spacer(Modifier.height(24.dp))
 
         Text(
-            titulo,
-            color = TextoBranco,
+            "APARÊNCIA",
+            color = VermelhoGameRadar,
             fontWeight = FontWeight.Bold,
-            style = MaterialTheme.typography.headlineMedium
+            style = MaterialTheme.typography.titleSmall
         )
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
 
         Text(
-            descricao,
+            "Tema",
+            color = TextoBranco,
+            fontWeight = FontWeight.SemiBold
+        )
+
+        Text(
+            "Escuro",
             color = TextoSecundario,
-            style = MaterialTheme.typography.bodyLarge
+            style = MaterialTheme.typography.bodyMedium
+        )
+
+        Spacer(Modifier.height(24.dp))
+
+        HorizontalDivider(color = TextoSecundario.copy(alpha = 0.3f))
+
+        Spacer(Modifier.height(24.dp))
+
+        Text(
+            "IDIOMA",
+            color = VermelhoGameRadar,
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleSmall
+        )
+
+        Spacer(Modifier.height(12.dp))
+
+        Text(
+            "Idioma da aplicação",
+            color = TextoBranco,
+            fontWeight = FontWeight.SemiBold
+        )
+
+        Text(
+            "Português",
+            color = TextoSecundario,
+            style = MaterialTheme.typography.bodyMedium
+        )
+
+        Spacer(Modifier.height(24.dp))
+
+        HorizontalDivider(color = TextoSecundario.copy(alpha = 0.3f))
+
+        Spacer(Modifier.height(24.dp))
+
+        Text(
+            "SOBRE",
+            color = VermelhoGameRadar,
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleSmall
+        )
+
+        Spacer(Modifier.height(12.dp))
+
+        Text(
+            "GameRadar",
+            color = TextoBranco,
+            fontWeight = FontWeight.SemiBold
+        )
+
+        Text(
+            "Versão 1.0",
+            color = TextoSecundario,
+            style = MaterialTheme.typography.bodyMedium
+        )
+
+        Spacer(Modifier.height(12.dp))
+
+        Text(
+            "Fonte de dados: Steam",
+            color = TextoSecundario,
+            style = MaterialTheme.typography.bodyMedium
         )
     }
 }

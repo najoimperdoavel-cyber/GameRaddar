@@ -192,4 +192,46 @@ object NoticiasApi {
             conexao.disconnect()
         }
     }
+
+
+    // VERIFICAR CONTEÚDO SEXUAL DO JOGO
+    private fun jogoPodeAparecer(jogo: Jogo): Boolean {
+
+        val endereco =
+            "https://store.steampowered.com/api/appdetails/" +
+                    "?appids=${jogo.appId}&cc=pt&l=portuguese"
+
+        val json = obterJson(endereco)
+
+        val resultado = json.optJSONObject(
+            jogo.appId.toString()
+        ) ?: return true
+
+        if (!resultado.optBoolean("success")) {
+            return true
+        }
+
+        val dados = resultado.optJSONObject("data")
+            ?: return true
+
+        val descritores = dados
+            .optJSONObject("content_descriptors")
+            ?.optJSONArray("ids")
+            ?: return true
+
+        // Descritores de nudez ou conteúdo sexual.
+        val descritoresBloqueados = setOf(1, 3, 4)
+
+        for (i in 0 until descritores.length()) {
+
+            val id = descritores.optInt(i)
+
+            if (id in descritoresBloqueados) {
+                return false
+            }
+        }
+
+        return true
+    }
+
 }
