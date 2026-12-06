@@ -74,7 +74,7 @@ fun Ecra01() {
         }
 
         Text(
-            "GAMING NEWS & UPDATES",
+            "JOGOS NOVOS & NOVIDADES",
             color = TextoSecundario,
             style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.padding(start = 20.dp, top = 2.dp)
@@ -274,7 +274,6 @@ fun CartaoNoticia(noticia: Noticia) {
                                 try {
                                     uriHandler.openUri(noticia.url)
                                 } catch (_: Exception) {
-                                    // Não foi possível abrir o endereço
                                 }
                             }
                         )
@@ -287,10 +286,570 @@ fun CartaoNoticia(noticia: Noticia) {
 
 @Composable
 fun Ecra02() {
-    EcraPlaceholder(
-        "Biblioteca de Jogos",
-        "Consulta informações sobre os teus jogos favoritos."
-    )
+
+    var pesquisa by remember { mutableStateOf("") }
+    var jogos by remember { mutableStateOf<List<Jogo>>(emptyList()) }
+    var carregando by remember { mutableStateOf(false) }
+    var erro by remember { mutableStateOf<String?>(null) }
+
+    var jogoSelecionado by remember { mutableStateOf<Jogo?>(null) }
+    var detalhesJogo by remember { mutableStateOf<Jogo?>(null) }
+    var carregandoDetalhes by remember { mutableStateOf(false) }
+    var erroDetalhes by remember { mutableStateOf<String?>(null) }
+
+    // PESQUISA DE JOGOS
+    LaunchedEffect(pesquisa) {
+
+        if (pesquisa.isBlank()) {
+            jogos = emptyList()
+            erro = null
+            carregando = false
+            return@LaunchedEffect
+        }
+
+        kotlinx.coroutines.delay(500)
+
+        carregando = true
+        erro = null
+
+        try {
+            jogos = JogosApi.pesquisarJogos(pesquisa.trim())
+        } catch (e: Exception) {
+            erro = e.message ?: "Não foi possível carregar os jogos."
+            jogos = emptyList()
+        }
+
+        carregando = false
+    }
+
+    // OBTER DETALHES QUANDO UM JOGO É SELECIONADO
+    LaunchedEffect(jogoSelecionado?.id) {
+
+        val jogo = jogoSelecionado ?: return@LaunchedEffect
+
+        detalhesJogo = null
+        erroDetalhes = null
+        carregandoDetalhes = true
+
+        try {
+            detalhesJogo = JogosApi.obterDetalhesJogo(jogo.id)
+
+            if (detalhesJogo == null) {
+                erroDetalhes = "Não foi possível obter os detalhes deste jogo."
+            }
+
+        } catch (e: Exception) {
+            erroDetalhes = e.message ?: "Erro ao carregar os detalhes."
+        }
+
+        carregandoDetalhes = false
+    }
+
+    // PÁGINA DE DETALHES
+    if (jogoSelecionado != null) {
+
+        EcraDetalhesJogo(
+            jogo = detalhesJogo ?: jogoSelecionado!!,
+            carregando = carregandoDetalhes,
+            erro = erroDetalhes,
+            onVoltar = {
+                jogoSelecionado = null
+                detalhesJogo = null
+                erroDetalhes = null
+            }
+        )
+
+        return
+    }
+
+    // PÁGINA PRINCIPAL DA BIBLIOTECA
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(PretoFundo)
+            .padding(top = 20.dp)
+    ) {
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "GAME",
+                color = TextoBranco,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLarge
+            )
+
+            Text(
+                "RADAR",
+                color = VermelhoGameRadar,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLarge
+            )
+        }
+
+        Text(
+            "JOGOS",
+            color = TextoSecundario,
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(start = 20.dp, top = 2.dp)
+        )
+
+        Spacer(Modifier.height(28.dp))
+
+        Text(
+            "Biblioteca",
+            color = TextoBranco,
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.padding(horizontal = 20.dp)
+        )
+
+        Text(
+            "Descobre e pesquisa jogos na Steam.",
+            color = TextoSecundario,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(
+                horizontal = 20.dp,
+                vertical = 6.dp
+            )
+        )
+
+        Spacer(Modifier.height(18.dp))
+
+        OutlinedTextField(
+            value = pesquisa,
+            onValueChange = { pesquisa = it },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            placeholder = {
+                Text(
+                    "Pesquisar jogos...",
+                    color = TextoSecundario
+                )
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = TextoBranco,
+                unfocusedTextColor = TextoBranco,
+                focusedBorderColor = VermelhoGameRadar,
+                unfocusedBorderColor = Color(0xFF33333B),
+                cursorColor = VermelhoGameRadar,
+                focusedContainerColor = PretoCartao,
+                unfocusedContainerColor = PretoCartao
+            )
+        )
+
+        Spacer(Modifier.height(20.dp))
+
+        when {
+
+            carregando -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(
+                        color = VermelhoGameRadar
+                    )
+                }
+            }
+
+            erro != null -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "Erro ao pesquisar jogos:\n$erro",
+                        color = VermelhoGameRadar
+                    )
+                }
+            }
+
+            pesquisa.isBlank() -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "Pesquisa os teus jogos favoritos para começares.",
+                        color = TextoSecundario,
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                }
+            }
+
+            jogos.isEmpty() -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "Não foram encontrados jogos.",
+                        color = TextoSecundario
+                    )
+                }
+            }
+
+            else -> {
+
+                Text(
+                    "${jogos.size} resultados encontrados",
+                    color = TextoSecundario,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(
+                        horizontal = 20.dp,
+                        vertical = 4.dp
+                    )
+                )
+
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp)
+                ) {
+                    items(
+                        items = jogos,
+                        key = { it.id }
+                    ) { jogo ->
+                        CartaoJogo(
+                            jogo = jogo,
+                            onClick = {
+                                jogoSelecionado = jogo
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+// CARTÃO DE CADA JOGO
+@Composable
+fun CartaoJogo(
+    jogo: Jogo,
+    onClick: () -> Unit
+) {
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = PretoCartao
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 3.dp
+        )
+    ) {
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            AsyncImage(
+                model = jogo.imagem,
+                contentDescription = jogo.nome,
+                modifier = Modifier
+                    .width(125.dp)
+                    .height(65.dp),
+                contentScale = ContentScale.Crop
+            )
+
+            Spacer(Modifier.width(14.dp))
+
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+
+                Text(
+                    jogo.nome,
+                    color = TextoBranco,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium
+                )
+
+                Spacer(Modifier.height(6.dp))
+
+                Text(
+                    "VER DETALHES →",
+                    color = VermelhoGameRadar,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+// ECRÃ COM OS DETALHES DO JOGO
+@Composable
+fun EcraDetalhesJogo(
+    jogo: Jogo,
+    carregando: Boolean,
+    erro: String?,
+    onVoltar: () -> Unit
+) {
+
+    val uriHandler = LocalUriHandler.current
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(PretoFundo)
+    ) {
+
+        // BOTÃO VOLTAR
+        Text(
+            "← VOLTAR À BIBLIOTECA",
+            color = VermelhoGameRadar,
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier
+                .clickable { onVoltar() }
+                .padding(
+                    horizontal = 20.dp,
+                    vertical = 20.dp
+                )
+        )
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 32.dp)
+        ) {
+
+            item {
+
+                // IMAGEM DO JOGO
+                AsyncImage(
+                    model = jogo.imagem,
+                    contentDescription = jogo.nome,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp),
+                    contentScale = ContentScale.Crop
+                )
+
+                Column(
+                    modifier = Modifier.padding(20.dp)
+                ) {
+
+                    Text(
+                        "STEAM GAME DETAILS",
+                        color = VermelhoGameRadar,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelMedium
+                    )
+
+                    Spacer(Modifier.height(8.dp))
+
+                    Text(
+                        jogo.nome,
+                        color = TextoBranco,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.headlineMedium
+                    )
+
+                    Spacer(Modifier.height(20.dp))
+
+                    if (carregando) {
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(30.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(
+                                color = VermelhoGameRadar
+                            )
+                        }
+
+                        Text(
+                            "A carregar informações do jogo...",
+                            color = TextoSecundario,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    if (erro != null) {
+                        Text(
+                            erro,
+                            color = VermelhoGameRadar,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+
+                    if (!carregando && erro == null) {
+
+                        // PREÇO
+                        Text(
+                            "PREÇO",
+                            color = VermelhoGameRadar,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+
+                        Spacer(Modifier.height(6.dp))
+
+                        Text(
+                            jogo.preco.ifBlank { "Preço indisponível." },
+                            color = TextoBranco,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleLarge
+                        )
+
+                        Spacer(Modifier.height(22.dp))
+
+                        HorizontalDivider(
+                            color = Color(0xFF33333B)
+                        )
+
+                        Spacer(Modifier.height(18.dp))
+
+                        // DESCRIÇÃO
+                        Text(
+                            "SOBRE O JOGO",
+                            color = VermelhoGameRadar,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+
+                        Spacer(Modifier.height(8.dp))
+
+                        Text(
+                            jogo.descricao.ifBlank {
+                                "Descrição indisponível."
+                            },
+                            color = TextoSecundario,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+
+                        Spacer(Modifier.height(22.dp))
+
+                        HorizontalDivider(
+                            color = Color(0xFF33333B)
+                        )
+
+                        Spacer(Modifier.height(18.dp))
+
+                        // GÉNEROS
+                        Text(
+                            "GÉNEROS",
+                            color = VermelhoGameRadar,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+
+                        Spacer(Modifier.height(8.dp))
+
+                        if (jogo.generos.isNotEmpty()) {
+
+                            Row(
+                                modifier = Modifier.horizontalScroll(
+                                    rememberScrollState()
+                                ),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                jogo.generos.forEach { genero ->
+                                    Surface(
+                                        color = PretoCartao,
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Text(
+                                            genero,
+                                            color = TextoBranco,
+                                            modifier = Modifier.padding(
+                                                horizontal = 12.dp,
+                                                vertical = 8.dp
+                                            ),
+                                            style = MaterialTheme.typography.labelMedium
+                                        )
+                                    }
+                                }
+                            }
+
+                        } else {
+                            Text(
+                                "Géneros indisponíveis.",
+                                color = TextoSecundario
+                            )
+                        }
+
+                        Spacer(Modifier.height(22.dp))
+
+                        HorizontalDivider(
+                            color = Color(0xFF33333B)
+                        )
+
+                        Spacer(Modifier.height(18.dp))
+
+                        // DATA DE LANÇAMENTO
+                        Text(
+                            "DATA DE LANÇAMENTO",
+                            color = VermelhoGameRadar,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+
+                        Spacer(Modifier.height(8.dp))
+
+                        Text(
+                            jogo.dataLancamento.ifBlank {
+                                "Data indisponível."
+                            },
+                            color = TextoBranco,
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+
+                        Spacer(Modifier.height(28.dp))
+
+                        // ABRIR NA STEAM
+                        Button(
+                            onClick = {
+                                try {
+                                    uriHandler.openUri(
+                                        "https://store.steampowered.com/app/${jogo.id}/"
+                                    )
+                                } catch (_: Exception) {
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = VermelhoGameRadar
+                            ),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text(
+                                "VER NA STEAM",
+                                color = TextoBranco,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
