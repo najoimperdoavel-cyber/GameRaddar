@@ -2,49 +2,92 @@
 package com.example.gameradar
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 object NoticiasApi {
 
-    private const val URL_NOTICIAS =
-        "https://raw.githubusercontent.com/najoimperdoavel-cyber/GameRaddar/main/noticias.json"
+    private val JOGOS = listOf(
+        1091500, // Cyberpunk 2077
+        1245620, // Elden Ring
+        1086940  // Baldur's Gate 3
+    )
 
-    suspend fun obterNoticias(): List<Noticia> {
+    suspend fun obterNoticias(): List<Noticia> =
+        withContext(Dispatchers.IO) {
 
-        return withContext(Dispatchers.IO) {
-
-            // Descarregar o conteúdo do JSON
-            val resposta = URL(URL_NOTICIAS).readText()
-
-            // Converter o texto numa estrutura JSON
-            val json = JSONObject(resposta)
-
-            // Obter a lista de notícias
-            val noticiasJson = json.getJSONArray("noticias")
-
-            // Criar uma lista de objetos Noticia
-            val listaNoticias = mutableListOf<Noticia>()
-
-            for (i in 0 until noticiasJson.length()) {
-
-                val noticiaJson = noticiasJson.getJSONObject(i)
-
-                val noticia = Noticia(
-                    id = noticiaJson.getInt("id"),
-                    titulo = noticiaJson.getString("titulo"),
-                    descricao = noticiaJson.getString("descricao"),
-                    categoria = noticiaJson.getString("categoria"),
-                    data = noticiaJson.getString("data"),
-                    imagem = noticiaJson.getString("imagem"),
-                    url = noticiaJson.getString("url")
-                )
-
-                listaNoticias.add(noticia)
+            coroutineScope {
+                JOGOS.map { appId ->
+                    async {
+                        try {
+                            obterNoticiasDoJogo(appId)
+                        } catch (e: Exception) {
+                            emptyList()
+                        }
+                    }
+                }.awaitAll()
+                    .flatten()
+                    .sortedByDescending { it.data }
             }
-
-            listaNoticias
         }
+
+    private fun obterNoticiasDoJogo(
+        appId: Int
+    ): List<Noticia> {
+
+        val endereco =
+            "https://api.steampowered.com/ISteamNews/" +
+                    "GetNewsForApp/v2/?appid=$appId&count=10&maxlength=300&feeds=steam_community_announcements"
+
+        val resposta = URL(endereco).readText()
+
+        val json = JSONObject(resposta)
+        val noticiasJson = json
+            .getJSONObject("appnews")
+            .getJSONArray("newsitems")
+
+        val formato = SimpleDateFormat(
+            "dd/MM/yyyy",
+            Locale("pt", "PT")
+        )
+
+        val lista = mutableListOf<Noticia>()
+
+        for (i in 0 until noticiasJson.length()) {
+
+            val item = noticiasJson.getJSONObject(i)
+
+            val titulo = item.optString("title", "")
+            val descricao = item.optString("contents", "")
+            val url = item.optString("url", "")
+            val timestamp = item.optLong("date", 0)
+
+            if (titulo.isBlank()) continue
+
+            val data = formato.format(Date(timestamp * 1000))
+
+            lista.add(
+                Noticia(
+                    id = item.optString("gid").hashCode(),
+                    titulo = titulo,
+                    descricao = descricao
+                        .replace(Regex("<[^>]*>"), "")
+                        .take(300),
+                    categoria = "Steam",
+                    data = data,
+                    imagem = "",
+                    url = url
+                )
+            )
+        }
+
+        return lista
     }
 }
