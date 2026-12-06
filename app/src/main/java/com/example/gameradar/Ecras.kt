@@ -30,7 +30,7 @@ private val TextoSecundario = Color(0xFFAAAAAA)
 fun Ecra01() {
     var noticias by remember { mutableStateOf<List<Noticia>?>(null) }
     var erro by remember { mutableStateOf<String?>(null) }
-    var categoriaSelecionada by remember { mutableStateOf("Todas") }
+    var categoriaSelecionada by remember { mutableStateOf("Steam") }
 
     LaunchedEffect(Unit) {
         try {
@@ -40,7 +40,7 @@ fun Ecra01() {
         }
     }
 
-    val categorias = listOf("Todas", "Steam")
+    val categorias = listOf("Steam")
 
     val noticiasFiltradas = noticias?.filter {
         categoriaSelecionada == "Todas" ||
@@ -898,7 +898,7 @@ fun Ecra03() {
         }
 
         Text(
-            "STEAM DEALS",
+            "PROMOÇÕES",
             color = TextoSecundario,
             style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.padding(start = 20.dp, top = 2.dp)
